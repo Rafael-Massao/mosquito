@@ -300,6 +300,7 @@ window.CampusScenery = class CampusScenery {
         for(const dx of [-1.75,1.75])this.block(x+dx,.6,-9.1+dz,.51,1.2,.55,beam);
       }
     }
+    this.shoeboxGarage();
     this.hopscotch(6.5,7.5);
     const [hx,,hz]=rules.hidingPlaces[0];
     this.block(hx,2.8,hz,6.2,.22,3.06,0x64857b,true);
@@ -321,6 +322,113 @@ window.CampusScenery = class CampusScenery {
     }
     this.archway(-117.5,0,0,Math.PI/2,'ESCADAS',7.6);
     this.sign('DUTO DOS RELÉS',-117.5,5.37,14.4,5.35,Math.PI/2);
+  }
+  shoeboxGarage(){
+    // A frente da caixa foi recortada e dobrada sobre a mesa para formar a entrada.
+    const cx=-77,base=2.375,cz=-9.1;
+    const block=(x,y,z,w,h,d,color,solid=false)=>this.block(cx+x,base+y,cz+z,w,h,d,color,solid);
+    const paper=0xc99a60,cut=0xe2bf86,ink=0x1c424d,red=0xa73730,ivory=0xf1dfae;
+    const steel=0x819799,tire=0x292c30,brass=0xc29343;
+    block(0,.045,0,3.46,.09,1.98,paper,true);
+    block(0,.686,-.949,3.46,1.192,.082,paper,true);
+    for(const side of [-1,1]){
+      block(side*1.688,.686,0,.084,1.192,1.98,paper,true);
+      block(side*1.457,.686,.95,.54,1.192,.08,red,true);
+      block(side*1.17,.686,.99,.034,1.192,.032,cut);
+      block(side*1.455,.241,.999,.53,.18,.014,ink);
+      block(side*1.455,.347,.999,.53,.018,.014,ivory);
+      block(side*1.733,.34,0,.015,.15,1.96,red);
+    }
+    block(0,.071,1.19,2.36,.062,.49,cut);
+    for(const side of [-1,1])block(side*.72,.11,1.16,.22,.009,.5,0x958261);
+    // A inscrição fica impressa na aba da tampa da caixa.
+    block(0,1.36,0,3.66,.18,2.18,red,true);
+    for(const side of [-1,1]){
+      block(side*1.795,1.23,0,.072,.35,2.17,red,true);
+      block(side*.69,1.455,0,.13,.008,2.15,ivory);
+      block(side*.815,1.455,0,.038,.008,2.15,ivory);
+    }
+    block(0,1.228,1.049,3.66,.39,.086,red,true);
+    block(0,1.052,1.093,3.60,.035,.02,cut);
+    const print=(w,h,draw,x,y,z,width,height,yaw=0)=>{
+      const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+      const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),toneMapped:false});
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),mat);
+      mesh.position.set(cx+x,base+y,cz+z);mesh.rotation.y=yaw;this.section.add(mesh);
+    };
+    print(896,96,c=>{
+      c.fillStyle='#193d45';c.fillRect(0,0,896,96);
+      c.strokeStyle='#e1a956';c.lineWidth=3;c.strokeRect(5,6,886,84);
+      c.fillStyle='#f5e5b9';c.font='bold italic 70px Georgia,serif';c.fillText('Besouro',148,69);
+      c.beginPath();c.moveTo(145,79);c.lineTo(385,68);c.lineTo(372,75);c.fill();
+      c.font='900 52px sans-serif';c.fillText('CUSTOMS',441,66);
+      for(const start of [37,761])for(let row=0;row<2;row++)for(let k=0;k<6;k++){
+        if((row+k)%2===0)c.fillRect(start+k*14,34+row*14,14,14);
+      }
+    },0,1.23,1.095,3.49,.36);
+    print(384,206,c=>{
+      c.fillStyle='#e4d1ad';c.fillRect(0,0,384,206);c.fillStyle='#303a3c';
+      c.font='bold 32px sans-serif';c.fillText('CALÇADOS',16,39);
+      c.font='bold 79px sans-serif';c.fillText('42',269,82);
+      c.beginPath();c.moveTo(23,108);c.lineTo(30,67);c.lineTo(64,79);c.lineTo(80,60);
+      c.lineTo(120,88);c.lineTo(176,101);c.quadraticCurveTo(197,105,192,120);c.lineTo(22,120);c.fill();
+      c.fillRect(17,134,350,3);let x=20;
+      for(let i=0;i<88;i++){const w=1+((i*13+i*i)%4);c.fillRect(x,148,w,39);x+=w+1+(i%2);}
+    },1.736,.738,-.18,1.03,.55,Math.PI/2);
+    for(let i=0;i<12;i++)for(let j=0;j<6;j++){
+      block((i-5.5)*.266,.098,(j-2.5)*.274,.266,.012,.274,(i+j)%2?0x425558:0xd3c7a3);
+    }
+    block(-.68,.43,-.64,1.46,.065,.42,cut,true);
+    for(const x of [-1.31,-.05])block(x,.26,-.62,.06,.34,.30,steel);
+    block(-.69,.833,-.891,1.49,.59,.032,ink);
+    for(const x of [-1.15,-.94,-.73,-.52]){
+      block(x,.828,-.858,.028,.26,.024,steel);block(x,.962,-.858,.079,.044,.027,brass);
+    }
+    for(let i=0;i<4;i++)block(-1.27+i*.16,.535,-.65,.096,.14,.091,[red,ink,brass,steel][i]);
+    for(let i=0;i<3;i++){
+      this.drum(cx+1.23,base+.176+i*.13,cz-.60,.42,.14,.42,tire);
+      this.drum(cx+1.23,base+.25+i*.13,cz-.60,.18,.01,.18,steel);
+    }
+    block(.44,.34,-.63,.67,.44,.39,0x993d34,true);
+    for(let i=0;i<3;i++){
+      block(.44,.22+i*.133,-.428,.58,.101,.014,red);
+      block(.44,.246+i*.133,-.412,.24,.02,.023,ivory);
+    }
+    const pos=EscolaCampus.mechanic;
+    this.beetleMechanic(pos[0],pos[1]-EscolaCampus.ground,pos[2]);
+  }
+  beetleMechanic(x,y,z){
+    const shell=0x36746a,carapace=0x214846,dark=0x342e31,denim=0x274861,gold=0xd09c54;
+    const oval=(dx,dy,dz,w,h,d,color,tilt=0)=>this.piece('leaf',x+dx,y+dy,z+dz,w,h,d,color,false,0,tilt);
+    const limb=(a,b,width,color)=>this.beam([x+a[0],y+a[1],z+a[2]],[x+b[0],y+b[1],z+b[2]],width,width,color);
+    // Duas conchas, antenas e três pares de patas; o besouro faz parte fixa do cenário.
+    for(const side of [-1,1]){
+      oval(side*.088,.016,-.10,.21,.27,.43,side<0?shell:carapace,-side*.14);
+      oval(side*.104,.088,-.13,.027,.026,.28,0x80a68c);
+      for(let i=0;i<3;i++){
+        const dz=(i-1)*.115;
+        limb([side*.085,-.024,dz],[side*(.22+.015*i),-.08,dz+.035],.032,dark);
+        limb([side*(.22+.015*i),-.08,dz+.035],[side*(.258+.016*i),-.164,dz+.08],.026,dark);
+      }
+    }
+    oval(0,.082,.094,.285,.255,.236,denim);
+    oval(0,.211,.174,.27,.251,.233,dark);
+    for(const side of [-1,1]){
+      oval(side*.083,.231,.259,.10,.094,.062,gold);
+      oval(side*.083,.236,.282,.065,.06,.026,0x73bfc3);
+      limb([side*.09,.291,.19],[side*.147,.392,.244],.015,dark);
+      oval(side*.147,.398,.245,.038,.039,.06,dark);
+    }
+    oval(0,.313,.17,.277,.122,.234,denim);oval(0,.308,.25,.264,.031,.162,0x426683);
+    this.block(x,y+.064,z+.211,.142,.116,.015,0x426683);
+    this.block(x,y+.079,z+.223,.097,.046,.012,gold);
+    limb([-.1,.087,.14],[-.194,.053,.24],.039,denim);
+    limb([-.194,.053,.24],[-.259,.133,.297],.033,dark);
+    limb([-.22,.035,.297],[-.309,.265,.297],.036,0xc4caca);
+    limb([-.309,.265,.297],[-.37,.297,.297],.038,0xc4caca);
+    limb([-.37,.297,.297],[-.37,.339,.297],.034,0xc4caca);
+    limb([-.309,.265,.297],[-.289,.327,.297],.038,0xc4caca);
+    limb([-.289,.327,.297],[-.322,.354,.297],.034,0xc4caca);
   }
   courtyardWalls(){
     const {courtyard,kitchen,cleaning}=EscolaCampus;

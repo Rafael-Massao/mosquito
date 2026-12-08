@@ -1,6 +1,6 @@
 'use strict';
 const {randomInt,randomUUID}=require('node:crypto');
-const SKINS=new Set('pixel dengue relojoeiro radioativo jogador fantasma vampiro mosquito carreta eletrizado pintado extintor cadeado tusk mosquito8000 encadernado raquete astronauta faxineira'.split(' '));
+const SKINS=new Set('pixel dengue relojoeiro radioativo jogador fantasma vampiro mosquito carreta eletrizado pintado extintor cadeado tusk mosquito8000 encadernado raquete astronauta faxineira carro'.split(' '));
 const Campus = require('./campus.cjs');
 const rules = require('../campus-rules.js');
 for (const [id] of rules.secrets) SKINS.add(id);
@@ -14,7 +14,8 @@ function sanitizeState(s,gate=false){
  if(!rules.validPosition(s.pos,gate))return null;
  const nv={};for(const k of ['asas','tromba','estomago','corpo'])nv[k]=clamp(Math.floor(Number(s.nv?.[k])||0),0,30);
  if(Object.values(nv).some(v=>!finite(v)))return null;
- return {pos:s.pos,rot:s.rot.map(v=>v/norm),nv,skin:SKINS.has(s.skin)?s.skin:null,mantis:PARTS.filter(id=>Array.isArray(s.mantis)&&s.mantis.includes(id)),pixelCor:/^#[\da-f]{6}$/i.test(s.pixelCor)?s.pixelCor:'#e8294b',auraTusk:s.auraTusk!==false,active:s.active===true,door:s.door===true,speed:finite(s.speed)?clamp(s.speed,0,80):0,health:finite(s.health)?clamp(s.health,0,1):1};
+ const carroModelo=rules.modeloCarroValido(s.carroModelo)?s.carroModelo:'opala';
+ return {pos:s.pos,rot:s.rot.map(v=>v/norm),nv,skin:SKINS.has(s.skin)?s.skin:null,carroModelo:s.skin==='carro'?carroModelo:undefined,mantis:PARTS.filter(id=>Array.isArray(s.mantis)&&s.mantis.includes(id)),pixelCor:/^#[\da-f]{6}$/i.test(s.pixelCor)?s.pixelCor:'#e8294b',auraTusk:s.auraTusk!==false,active:s.active===true,door:s.door===true,speed:finite(s.speed)?clamp(s.speed,0,80):0,health:finite(s.health)?clamp(s.health,0,1):1};
 }
 function freshBoss(){return {pos:[144,-3.5,0],yaw:-Math.PI/2,phase:'espera',timer:0,life:300,max:300,furia:false,combo:0,aim:[144,2,0],kind:'varredura',attack:0,radius:2,idle:0,participants:new Set(),hits:new Map(),stunUntil:0};}
 class RoomService{

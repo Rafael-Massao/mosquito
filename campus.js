@@ -128,6 +128,7 @@ window.SchoolCampus = class SchoolCampus {
     const peers=this.online?.members||[];
     const ally=peers.find(p=>p.down&&p.id!==this.online.id&&p.state&&this.nearby(p.state.pos,3.5)&&this.rules.sameLevel(this.player,p.state.pos));
     if(ally)return {text:'Reanimar '+ally.name,run:()=>this.online.send({type:'rescue',id:ally.id})};
+    if(this.atGarage())return {text:'Falar com o besouro mecânico',run:()=>this.openGarage()};
     const secret=this.secrets.find(s=>s.mesh.visible&&this.nearby(s.pos,1.25));
     if(secret?.id==='neon' && (this.shared?.cleaner||this.localCleaner).hp>0){
       return {text:'Armário vigiado pela faxineira',run:()=>this.g.ui.toast('Vença a faxineira para encontrar o Vaga-lume Neon.')};
@@ -142,6 +143,48 @@ window.SchoolCampus = class SchoolCampus {
     return null;
   }
   interact(){const a=this.action();if(!a)return false;a.run();return true;}
+  atGarage(){
+    const p=this.g.jogador.pos,[x,y,z]=this.rules.mechanic;
+    return p.y>=this.rules.ground+2.375&&p.z>=z-.35&&Math.hypot(p.x-x,p.y-y,p.z-z)<1.65;
+  }
+  openGarage(){
+    const g=this.g,ui=g.ui,extras=g.extras;
+    const body=extras.painel('Besouro Customs');if(!body)return;
+    const shop=extras.parente(body,'div',undefined,'garage-shop');
+    extras.parente(shop,'p','“Escolha a carroceria. A montagem é por minha conta!” — Besouro mecânico');
+    const view=extras.parente(shop,'div',undefined,'garage-preview');
+    const pv=ui.previewIniciar();
+    if(!pv.erro)view.appendChild(pv.canvas);
+    else view.hidden=true;
+    const choices=extras.parente(shop,'div',undefined,'garage-choices');
+    choices.setAttribute('role','group');choices.setAttribute('aria-label','Carrocerias');
+    const models=this.rules.CARRO_MODELOS;
+    let selected;
+    const choose=id=>{
+      if(selected===id)return;
+      selected=id;
+      for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.car===id));
+      install.textContent='Montar '+models[id];
+      if(!pv.erro){
+        const preview=Object.create(g.estado);preview.carroModelo=id;
+        pv.chave='';ui.previewMostrar(preview,'carro',0,false);
+      }
+    };
+    for(const [id,name] of Object.entries(models)){
+      const b=extras.botao(choices,name,()=>choose(id));b.dataset.car=id;
+    }
+    const install=extras.botao(shop,'Montar',()=>{
+      if(!g.jogando||g.online?.fallen||!this.atGarage())return;
+      g.fecharColecao();
+      g.estado.carroModelo=selected;
+      if(g.estado.skins.includes('carro'))g.escolherSkin('carro');
+      else g.desbloquear('carro');
+      if(g.online?.active)g.online.sendState();
+      g.ui.toast(models[selected]+' equipado · Besouro Customs');
+    });
+    install.className='garage-install';
+    choose(g.estado.carroModelo||'opala');
+  }
   bite(){
     if(this.rules.areaAt(...this.player)!==this.rules.cleaning||!this.nearby(this.rules.cleanerHead,3.1))return false;
     const c=this.shared?.cleaner||this.localCleaner;if(!c.hp)return false;

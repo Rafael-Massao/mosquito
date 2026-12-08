@@ -208,6 +208,7 @@ const HABS = {
 // O conjunto original determina as metas de coleção da platina.
 const skinsDaPlatina = Object.keys(CFG.SKINS);
 const poderesDaPlatina = Object.keys(HABS);
+const CARRO_MODELOS = window.EscolaCampus?.CARRO_MODELOS || {};
 for (const [id,nome,corpo,brilho,dica] of window.EscolaCampus?.secrets || []) {
   CFG.SKINS[id]={nome,corpo,abd:corpo,perna:0x423c35,brilho,asa:brilho,ei:.18,dica,attr:{}};
   SKIN_ICO[id]={folhagem:'🍃',neon:'💡',ardosia:'🪶'}[id];
@@ -222,7 +223,13 @@ if(window.EscolaCampus){
   CFG.SKINS.faxineira={nome:'Mosquita da Faxina',corpo:0x328e90,abd:0x326e74,perna:0x354956,brilho:0x92e6db,asa:0xc4e8dc,ei:.12,
     dica:'Vença a faxineira na zeladoria do térreo.',attr:{vida:20,gas:.65}};
   SKIN_ICO.faxineira='🧹';
+  CFG.SKINS.carro={nome:'Mosquito Carro',corpo:0x6e929e,abd:0x496474,perna:0x343842,brilho:0xffbb55,asa:0xabdaef,ei:.12,
+    dica:'Procure o besouro mecânico na oficina de caixa de sapatos do pátio.',attr:{vel:1.15,stam:1.1}};
+  SKIN_ICO.carro='🏎️';
   Object.assign(HABS,{
+    carro:{nome:'Nitro',ico:'🏁',cd:16,dur:3,desc:'Dá um impulso para a frente e aumenta a velocidade em 70% por 3 s.',usar(g){
+      const j=g.jogador;j.vel.addScaledVector(j.frente,16);g.buff.vel=3;
+    }},
     folhagem:{nome:'Folha ao vento',ico:'🍃',cd:18,dur:4,desc:'Por 4 s, acelera o voo e permite picar sem irritar humanos.',usar(g){g.buff.vel=4;g.buff.invis=4;}},
     neon:{nome:'Pulso luminoso',ico:'💡',cd:16,dur:4,desc:'Recolhe gotas num raio de 12 e realça as próximas por 4 s.',usar(g){g.mundo.coletarRaio(g.jogador.pos,12,g);g.buff.scan=4;}},
     ardosia:{nome:'Casca de pedra',ico:'🪨',cd:20,dur:3,desc:'Ganha um escudo por 3 s e recupera 20 de stamina.',usar(g){const j=g.jogador;j.escudo=Math.max(j.escudo,3);j.stamina=Math.min(g.estado.staminaMax,j.stamina+20);}},
@@ -304,11 +311,12 @@ class GameState {
   constructor(dados) {
     this.sangue = 0;
     this.nv = { asas: 0, tromba: 0, estomago: 0, corpo: 0 };
-    this.skins = []; this.skin = null; this.picadas = 0; this.auraTusk = true; this.pixelCor = COR_PIXEL_PADRAO;
+    this.skins = []; this.skin = null; this.carroModelo='opala'; this.picadas = 0; this.auraTusk = true; this.pixelCor = COR_PIXEL_PADRAO;
     this.conq = []; this.salas = []; this.carteiras = 0; this.livroDevolvido = false; this.mantis = []; this.habs = [];
     this.portaSala3Aberta=false;this.pistasSala3=[];this.recordeVoo=null;this.missoes={};
     try {
       const s = dados === undefined ? JSON.parse(localStorage.getItem(CFG.SAVE)) : dados;
+      if(window.EscolaCampus?.modeloCarroValido?.(s?.carroModelo))this.carroModelo=s.carroModelo;
       if (s && s.nv) { this.sangue = +s.sangue || 0; for (const k in this.nv) this.nv[k] = clamp(Math.floor(Number(s.nv[k]) || 0), 0, CFG.UP_MAX); }
       if (s) { this.auraTusk = s.auraTusk !== false; this.pixelCor = corPixelValida(s.pixelCor) ? s.pixelCor.toLowerCase() : COR_PIXEL_PADRAO; const mig = (k) => (k === "arcoiris" ? "pixel" : k === "cobre" ? "neon" : k); this.skins = Array.isArray(s.skins) ? s.skins.map(mig).filter((k) => CFG.SKINS[k]) : []; this.skin = CFG.SKINS[mig(s.skin)] ? mig(s.skin) : null; this.picadas = +s.picadas || 0; this.conq = Array.isArray(s.conq) ? s.conq.filter((id) => CFG.CONQ.some((c) => c.id === id)) : []; this.salas = Array.isArray(s.salas) ? s.salas : []; this.carteiras = +s.carteiras || 0; this.livroDevolvido = s.livroDevolvido === true; this.habs = Array.isArray(s.habs) ? s.habs : []; this.mantis = Array.isArray(s.mantis) ? s.mantis.filter((i) => ["cabeca", "foices", "torax", "abdomen"].includes(i)) : []; }
       if(CFG.SKINS.faxineira&&s?.skins?.includes('cobre'))this.skins=[...new Set([...this.skins,'faxineira'])];
@@ -324,7 +332,7 @@ class GameState {
       this.skins.push('raquete');if(!this.conq.includes('skin_raquete'))this.conq.push('skin_raquete');if(dados===undefined)this.salvar();
     }
   }
-  dados() { return { sangue:this.sangue,nv:{...this.nv},skins:[...this.skins],skin:this.skin,picadas:this.picadas,conq:[...this.conq],salas:[...this.salas],carteiras:this.carteiras,livroDevolvido:this.livroDevolvido,mantis:[...this.mantis],habs:[...this.habs],auraTusk:this.auraTusk,pixelCor:this.pixelCor,portaSala3Aberta:this.portaSala3Aberta,pistasSala3:[...this.pistasSala3],recordeVoo:this.recordeVoo,missoes:Object.fromEntries(Object.entries(this.missoes).map(([id,m])=>[id,{aceita:m.aceita,entregue:m.entregue,itens:[...m.itens]}])) }; }
+  dados() { return { sangue:this.sangue,nv:{...this.nv},skins:[...this.skins],skin:this.skin,carroModelo:this.carroModelo,picadas:this.picadas,conq:[...this.conq],salas:[...this.salas],carteiras:this.carteiras,livroDevolvido:this.livroDevolvido,mantis:[...this.mantis],habs:[...this.habs],auraTusk:this.auraTusk,pixelCor:this.pixelCor,portaSala3Aberta:this.portaSala3Aberta,pistasSala3:[...this.pistasSala3],recordeVoo:this.recordeVoo,missoes:Object.fromEntries(Object.entries(this.missoes).map(([id,m])=>[id,{aceita:m.aceita,entregue:m.entregue,itens:[...m.itens]}])) }; }
   salvar() { try { localStorage.setItem(CFG.SAVE, JSON.stringify(this.dados())); } catch (e) {} }
   static lerBackup(texto) {
     if(typeof texto!=='string'||texto.length>131072)throw Error('Arquivo muito grande. Escolha um backup do jogo de até 128 KB.');
@@ -339,6 +347,7 @@ class GameState {
     lista(s.skins,[...Object.keys(CFG.SKINS),'cobre']);lista(s.conq,CFG.CONQ.map(c=>c.id));lista(s.salas,CFG.SALAS.map(x=>x[0]));
     lista(s.mantis,['cabeca','foices','torax','abdomen'],false);lista(s.habs,Object.keys(HABS),false);lista(s.pistasSala3,[1,2,3,4],false);
     if(s.skin!==null&&!s.skins.includes(s.skin))erro();
+    if(s.carroModelo!==undefined&&s.carroModelo!=='opala'&&!window.EscolaCampus?.modeloCarroValido?.(s.carroModelo))erro();
     for(const k of ['livroDevolvido','auraTusk','portaSala3Aberta'])if(s[k]!==undefined&&typeof s[k]!=='boolean')erro();
     if(s.pixelCor!==undefined&&!corPixelValida(s.pixelCor))erro();
     if(s.recordeVoo!=null&&(!numero(s.recordeVoo,120)||s.recordeVoo===0))erro();
@@ -640,7 +649,7 @@ kbd{font:700 .7rem Figtree,sans-serif;border:1px solid rgba(255,255,255,.25);bor
     e.prog.style.width = (prox ? ((S.total - est.min) / (prox.min - est.min)) * 100 : 100) + "%";
     e.prox.textContent = prox ? `Próximo: ${prox.nome} (nível ${prox.min})` : "Estágio máximo";
     e.skinIco.textContent = S.skin ? SKIN_ICO[S.skin] : "🦟";
-    e.skinNome.textContent = S.skin ? (S.skin === "tusk" ? `Tusk · Ato ${Math.max(1, S.mantis.length)}` : CFG.SKINS[S.skin].nome) : "Sem skin";
+    e.skinNome.textContent = S.skin === "carro" ? "🏁 " + CARRO_MODELOS[S.carroModelo] : S.skin ? (S.skin === "tusk" ? `Tusk · Ato ${Math.max(1, S.mantis.length)}` : CFG.SKINS[S.skin].nome) : "Sem skin";
     for (const k in CFG.UPS) {
       const bt = this.hx.querySelector(`[data-up="${k}"]`), ct = bt.querySelector(`[data-custo="${k}"]`), pips = bt.querySelector(`[data-pips="${k}"]`), fill = bt.querySelector(`[data-fill="${k}"]`), c = S.custo(k);
       const nv = S.nv[k], maximo = nv >= CFG.UP_MAX;
@@ -759,8 +768,8 @@ kbd{font:700 .7rem Figtree,sans-serif;border:1px solid rgba(255,255,255,.25);bor
     const cd = sel === "tusk" ? [10, 8, 6, 4][Math.max(1, ato) - 1] : H.cd, uso = (S.skin || null) === sel;
     const atos = sel === "tusk" && liberada ? `<div class="sk-atos">${[1, 2, 3, 4].map((n) => `<button data-ato="${n}" class="${n === ato ? "on" : ""}">Ato ${n}${n > S.mantis.length ? " 🔒" : ""}</button>`).join("")}</div>` : "";
     this.colConteudo.innerHTML = `<div class="sk-wrap"><div class="sk-lista">${["", ...ids].map((id) => card(id || null)).join("")}</div>
-<aside class="sk-prev"><div class="sk-vista" id="sk-vista">${atos}</div><h3>${liberada ? (sk ? sk.nome : "Padrão") : "???"}${sel === "tusk" && liberada ? ` · Ato ${ato}` : ""}</h3>
-<p>${liberada ? (sk ? "Gire para ver os detalhes. " + (sel === "tusk" ? "Atos não desbloqueados são só uma prévia." : "") : "O visual original do mosquito, sem bônus.") : "🔒 " + sk.dica}</p>
+<aside class="sk-prev"><div class="sk-vista" id="sk-vista">${atos}</div><h3>${liberada ? (sk ? sk.nome : "Padrão") : "???"}${sel === "tusk" && liberada ? ` · Ato ${ato}` : ""}${sel === "carro" && liberada ? " · " + CARRO_MODELOS[S.carroModelo] : ""}</h3>
+<p>${liberada ? (sk ? "Gire para ver os detalhes. " + (sel === "tusk" ? "Atos não desbloqueados são só uma prévia." : sel === "carro" ? "Troque a carroceria com o mecânico no pátio." : "") : "O visual original do mosquito, sem bônus.") : "🔒 " + sk.dica}</p>
 ${liberada ? `<div class="sk-sec">Evoluções</div><p class="sk-niveis">Asas ${S.nv.asas} · Tromba ${S.nv.tromba} · Estômago ${S.nv.estomago} · Corpo ${S.nv.corpo}</p>
 <button id="sk-comparar" type="button" aria-pressed="${!!this.skCompararBase}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #607892;background:#25364b;color:#e8f3ff;font:700 .82rem Figtree,sans-serif;cursor:pointer">${this.skCompararBase ? "Mostrar evoluções atuais" : "Comparar com nível 0"}</button>
 <small>${this.skCompararBase ? "Prévia sem evoluções, com a mesma distância de câmera." : "O modelo mostra seus upgrades atuais até o nível 30."}${sel === "tusk" ? " Os Atos do Tusk são liberados pelas partes do louva-a-deus." : ""}</small><div class="sk-sec">Atributos</div>${at.length ? `<ul>${at.map((t) => `<li>${t}</li>`).join("")}</ul>` : "<p>Sem bônus de atributos.</p>"}
@@ -795,7 +804,7 @@ ${sel === "tusk" && liberada ? `<button id="sk-aura-tusk" type="button" aria-pre
     const pv = this.previewIniciar(), vista = c.querySelector("#sk-vista");
     if (pv.erro) { vista.insertAdjacentHTML("afterbegin", '<p style="padding:20px">Preview 3D indisponível neste navegador.</p>'); return; }
     vista.prepend(pv.canvas);
-    const chave = [sel, ato, liberada, S.mantis.length, S.auraTusk !== false, S.pixelCor, ...Object.values(S.nv), !!this.skCompararBase].join("|");
+    const chave = [sel, ato, liberada, S.mantis.length, S.auraTusk !== false, S.pixelCor, sel === "carro" ? S.carroModelo : "", ...Object.values(S.nv), !!this.skCompararBase].join("|");
     if (pv.chave !== chave) { pv.chave = chave; this.previewMostrar(S, sel, ato, !liberada); } else this.previewLoop(true);
   }
   // Motor do preview: um segundo renderizador pequeno, com um mosquito próprio montado com a skin escolhida
@@ -824,7 +833,7 @@ ${sel === "tusk" && liberada ? `<button id="sk-aura-tusk" type="button" aria-pre
     m.mosquito.traverseVisible(o=>{if(!o.geometry)return;if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,instancia);medirMalha(o.geometry,matriz.multiplyMatrices(o.matrixWorld,instancia));}}else medirMalha(o.geometry,o.matrixWorld);});
     pv.raioModelo=raio+.1;
     if(this.skCompararBase){pe.nv={asas:0,tromba:0,estomago:0,corpo:0};m.aplicar();}
-    pv.modelo = m; pv.raiz.add(m.mosquito); m.mosquito.position.set(0, 0, 0); m.mosquito.rotation.set(0.25, id === "mosquito8000" ? Math.PI : id === "astronauta" ? Math.PI*.78 : 0, 0);
+    pv.modelo = m; pv.raiz.add(m.mosquito); m.mosquito.position.set(0, 0, 0); m.mosquito.rotation.set(0.25, id === "mosquito8000" ? Math.PI : (id === "astronauta" || id === "carro") ? Math.PI*.78 : 0, 0);
     if (bloqueada) m.mosquito.traverse((o) => { if (o.isLine) o.visible = false; });
     pv.cena.overrideMaterial = bloqueada ? new THREE.MeshBasicMaterial({ color: 0x0b0a14 }) : null;   // skin trancada aparece só como silhueta
     this.enquadrarPreview();
@@ -842,7 +851,7 @@ ${sel === "tusk" && liberada ? `<button id="sk-aura-tusk" type="button" aria-pre
     const f = (agora) => {
       if (pv.parado) return;
       pv.raf = requestAnimationFrame(f);
-      if (!this.colecaoAberta()) { this.previewLoop(false); return; }
+      if (!pv.canvas.getClientRects().length) { this.previewLoop(false); return; }
       const dt = Math.min(0.05, Math.max(0, (agora - ult) / 1000)); ult = agora; pv.t += dt;
       const m = pv.modelo;
       if (m) { pv.raiz.rotation.y += dt * 0.7; const b = Math.sin(pv.t * 40) * 0.55; m.asas[0].rotation.z = b; m.asas[1].rotation.z = -b; m.mosquito.position.y = Math.sin(pv.t * 2) * 0.08; m.mosquito.scale.setScalar(m.escala); m.tick(pv.t, dt); }
@@ -1108,9 +1117,10 @@ function cone(r, h, m, x, y, z, rx = 0, rz = 0) {
 // O mosquito aponta para -Z (cabeça na frente)
 
 // Tórax com giba e faixa clara nas costas
-corpoG.add(elipsoide(0.18, 1, 0.95, 1.4, matCorpo, 0, 0.0, 0.05));
-corpoG.add(elipsoide(0.13, 0.95, 1, 1.3, matCorpo, 0, 0.07, 0.02));
-corpoG.add(elipsoide(0.05, 0.35, 0.25, 3, matPale, 0, 0.195, 0.03));
+const toraxBase=new THREE.Group();corpoG.add(toraxBase);
+toraxBase.add(elipsoide(0.18, 1, 0.95, 1.4, matCorpo, 0, 0.0, 0.05));
+toraxBase.add(elipsoide(0.13, 0.95, 1, 1.3, matCorpo, 0, 0.07, 0.02));
+toraxBase.add(elipsoide(0.05, 0.35, 0.25, 3, matPale, 0, 0.195, 0.03));
 
 // Cabeça e olhos compostos
 corpoG.add(elipsoide(0.11, 1.05, 0.95, 1, matCorpo, 0, 0, -0.26));
@@ -1204,6 +1214,151 @@ corpoG.add(espinhos, presas, coroa);
 
 // O traje usa a mesma ancoragem do tórax. As asas, o ferrão e o abdômen mantêm suas articulações.
 // As duas peles usam os pivôs de voo e as escalas de evolução do modelo comum.
+// Cada carroceria é montada ao ser escolhida. Rodas compartilham geometria;
+// os seis pés, as asas, o abdômen e a tromba mantêm suas articulações.
+const carrocerias=new Map();
+let carroAtivo=null;
+function montarCarroceria(id){
+  const opala=id==='opala',suv=id==='suv',picape=id==='picape',seda=id==='seda';
+  const tinta={opala:0xe9a926,suv:0x477658,seda:0x4058a1,picape:0xb84232}[id];
+  const preto=0x20242a,cromo=0xc4cbd0,vidro=0x314957,reflexo=0x648895;
+  const largura=suv?.323:picape?.31:.29;
+  const frente=opala?-.555:-.50,tras=picape?.80:seda?.72:.68;
+  const cintura=suv?.165:picape?.14:seda?.084:.096;
+  const rodasZ=[frente+.245,tras-.215],alturaRoda=suv||picape?-.072:-.089;
+  const raio=suv?.145:picape?.133:.111;
+  const g=new THREE.Group();g.name='mosquito-carro-'+id;
+  let pontos=[],cores=[];
+  const color=new THREE.Color();
+  const material=mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide,roughness:.47,metalness:.14});
+  function triangulo(a,b,c,tom){
+    pontos.push(...a,...b,...c);color.setHex(tom);
+    for(let i=0;i<3;i++)cores.push(color.r,color.g,color.b);
+  }
+  function painel(a,b,c,d,tom){triangulo(a,b,c,tom);triangulo(a,c,d,tom);}
+  function malha(){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pontos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(cores,3));
+    geo.computeVertexNormals();pontos=[];cores=[];
+    return new THREE.Mesh(geo,material);
+  }
+  function caixa(x,y,z,w,h,d,tom){
+    const a=x-w/2,b=x+w/2,l=y-h/2,u=y+h/2,f=z-d/2,t=z+d/2;
+    painel([a,l,f],[a,u,f],[b,u,f],[b,l,f],tom);
+    painel([a,l,t],[b,l,t],[b,u,t],[a,u,t],tom);
+    painel([a,u,f],[a,u,t],[b,u,t],[b,u,f],tom);
+    painel([a,l,f],[b,l,f],[b,l,t],[a,l,t],tom);
+    painel([a,l,t],[a,u,t],[a,u,f],[a,l,f],tom);
+    painel([b,l,f],[b,u,f],[b,u,t],[b,l,t],tom);
+  }
+  function disco(x,y,z,externo,interno,tom,eixo='z'){
+    for(let i=0;i<20;i++){
+      const ponto=(n,r)=>{
+        const a=n*Math.PI/10,c=Math.cos(a)*r,s=Math.sin(a)*r;
+        return eixo==='x'?[x,y+s,z+c]:[x+c,y+s,z];
+      };
+      const a=ponto(i,externo),b=ponto(i+1,externo);
+      if(interno)painel(a,b,ponto(i+1,interno),ponto(i,interno),tom);
+      else triangulo(a,b,[x,y,z],tom);
+    }
+  }
+  const perfil=[[frente,largura*.89,cintura-.038],[frente+.085,largura,cintura],
+    [-.12,largura,cintura+.015],[tras-.12,largura,cintura+.006],[tras,largura*.90,cintura-.016]];
+  const secoes=perfil.map(([z,w,h])=>[[-w*.91,-.098,z],[-w,-.066,z],[-w,h-.025,z],[-w*.91,h,z],
+    [w*.91,h,z],[w,h-.025,z],[w,-.066,z],[w*.91,-.098,z]]);
+  for(let i=0;i<secoes.length-1;i++){
+    const a=secoes[i],b=secoes[i+1];
+    for(let j=0;j<a.length;j++){
+      const k=(j+1)%a.length;painel(a[j],b[j],b[k],a[k],j===7?preto:tinta);
+    }
+  }
+  for(const sec of [secoes[0],secoes[secoes.length-1]]){
+    for(let i=1;i<sec.length-1;i++)triangulo(sec[0],sec[i],sec[i+1],tinta);
+  }
+  const baseY=cintura+.012,tetoY=suv?.435:picape?.378:seda?.296:.288;
+  const cabine=opala?[-.095,.067,.31,.50]:suv?[-.15,-.045,.485,.584]:
+    picape?[-.174,-.037,.136,.21]:[-.20,.006,.286,.492];
+  const [baseF,tetoF,tetoT,baseT]=cabine,w=largura*.91,wt=w*(suv||picape?.88:.80);
+  painel([-w,baseY,baseF],[w,baseY,baseF],[wt,tetoY,tetoF],[-wt,tetoY,tetoF],reflexo);
+  painel([-wt,tetoY,tetoT],[wt,tetoY,tetoT],[w,baseY,baseT],[-w,baseY,baseT],vidro);
+  caixa(0,tetoY+.009,(tetoF+tetoT)/2,wt*2+.015,.018,tetoT-tetoF+.018,suv?0xe0d9b9:opala?preto:tinta);
+  for(const l of [-1,1]){
+    const lateral=(zf,zt,frac)=>[l*(w+(wt-w)*frac),baseY+(tetoY-baseY)*frac,zf+(zt-zf)*frac];
+    painel(lateral(baseF,tetoF,0),lateral(baseT,tetoT,0),lateral(baseT,tetoT,1),lateral(baseF,tetoF,1),vidro);
+    const coluna=(zf,zt,larg,tom)=>{
+      const v=[lateral(zf,zt,0),lateral(zf+larg,zt+larg,0),lateral(zf+larg,zt+larg,1),lateral(zf,zt,1)];
+      for(const vertice of v)vertice[0]+=l*.003;painel(...v,tom);
+    };
+    coluna(baseF,tetoF,.014,tinta);coluna(baseT-.027,tetoT-.027,.027,tinta);
+    if(!picape)coluna((baseF+baseT)/2,(tetoF+tetoT)/2,opala?.009:.020,opala?cromo:preto);
+    if(suv)coluna(.42,.38,.027,tinta);
+    caixa(l*(largura+.002),cintura-.035,(baseT+baseF)/2,.012,.011,baseT-baseF,opala?cromo:preto);
+    const puxadores=suv||seda?[.035,.334]:[picape?.105:.260];
+    for(const z of puxadores)caixa(l*(largura+.009),cintura-.059,z,.015,.018,.044,cromo);
+    caixa(l*(largura+.029),baseY+.024,baseF+.035,.069,.041,.058,suv?preto:tinta);
+    caixa(l*(largura+.006),-.065,.08,.026,.033,tras-frente-.30,suv||picape?preto:cromo);
+  }
+  const paraChoque=opala?cromo:suv||picape?preto:tinta;
+  caixa(0,-.062,frente-.013,largura*1.89,.050,.043,paraChoque);
+  caixa(0,-.052,tras+.012,largura*1.89,.046,.042,paraChoque);
+  caixa(0,.005,frente-.012,largura*1.65,.087,.016,preto);
+  for(const y of [-.016,.007,.030])caixa(0,y,frente-.023,opala?.235:.198,.006,.012,cromo);
+  caixa(0,-.047,tras+.039,.123,.043,.011,0xe6dfce);
+  for(const l of [-1,1]){
+    if(opala){
+      for(const x of [.158,.226]){
+        disco(l*x,.011,frente-.027,.034,0,cromo);disco(l*x,.011,frente-.029,.027,0,0xffefbd);
+        disco(l*x,.013,tras+.002,.035,0,cromo);disco(l*x,.013,tras+.005,.027,0,0xc8422b);
+      }
+      for(let i=0;i<2;i++){
+        const [z0,,h0]=perfil[i],[z1,,h1]=perfil[i+1],a=l*.067,b=l*.115;
+        painel([a,h0+.002,z0],[b,h0+.002,z0],[b,h1+.002,z1],[a,h1+.002,z1],preto);
+      }
+    }else{
+      caixa(l*(largura*.65),.022,frente-.026,.103,seda?.023:.062,.018,0xffebc6);
+      caixa(l*(largura*.74),.019,tras+.009,seda?.10:.063,seda?.021:.083,.018,0xda4234);
+    }
+    if(suv)caixa(l*wt*.80,tetoY+.034,.22,.018,.037,.45,preto);
+    if(picape)caixa(l*(largura-.023),cintura+.042,.49,.046,.092,.53,tinta);
+  }
+  if(suv)for(const z of [.025,.40])caixa(0,tetoY+.049,z,wt*1.69,.017,.018,cromo);
+  if(picape){
+    caixa(0,cintura+.020,.498,largura*1.78,.020,.495,preto);
+    for(let i=-3;i<=3;i++)caixa(i*.057,cintura+.035,.497,.017,.010,.465,0x485255);
+    caixa(0,cintura+.040,tras-.035,largura*1.94,.091,.049,tinta);
+    caixa(0,cintura+.026,tras-.009,.076,.016,.012,preto);
+  }
+  g.add(malha());
+  const meiaBanda=suv||picape?.048:.036;
+  for(let i=0;i<20;i++){
+    const a=i*Math.PI/10,b=(i+1)*Math.PI/10;
+    const p=(x,t,r)=>[x,r*Math.sin(t),r*Math.cos(t)];
+    painel(p(meiaBanda,a,raio),p(meiaBanda,b,raio),p(-meiaBanda,b,raio),p(-meiaBanda,a,raio),0x252a2e);
+  }
+  for(const l of [-1,1]){
+    const x=l*meiaBanda;
+    disco(x,0,0,raio,raio*.65,preto,'x');
+    disco(x,0,0,raio*.65,raio*.54,cromo,'x');
+    disco(x,0,0,raio*.54,0,0x37414a,'x');
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5;
+      const p=(r,t)=>[x+l*.001,r*Math.sin(t),r*Math.cos(t)];
+      painel(p(raio*.16,a-.32),p(raio*.54,a-.15),p(raio*.54,a+.17),p(raio*.16,a+.25),cromo);
+    }
+    disco(x+l*.002,0,0,raio*.18,0,suv?preto:cromo,'x');
+  }
+  const pneu=malha(),rodas=[];
+  for(const z of rodasZ)for(const l of [-1,1]){
+    const roda=pneu.clone();roda.position.set(l*(largura+.012),alturaRoda,z);g.add(roda);rodas.push(roda);
+  }
+  if(suv){
+    const estepe=pneu.clone();estepe.rotation.y=Math.PI/2;estepe.position.set(.01,.12,tras+.054);g.add(estepe);
+  }
+  corpoG.add(g);
+  return {g,rodas};
+}
+
 const trajesDoCampus=new Map();
 function criarTrajeDoCampus(id){
   const folha=id==='folhagem',pontos=[],cores=[];
@@ -2090,6 +2245,15 @@ function aplicarEvolucaoVisual() {
   if (px) aplicarCorPixel();
   pxAbdomen.visible = px;
   pxTromba.visible = px;
+  toraxBase.visible=S.skin!=='carro';
+  if(carroAtivo)carroAtivo.g.visible=false;
+  carroAtivo=null;
+  if(S.skin==='carro'){
+    const id=window.EscolaCampus?.modeloCarroValido?.(S.carroModelo)?S.carroModelo:'opala';
+    if(!carrocerias.has(id))carrocerias.set(id,montarCarroceria(id));
+    carroAtivo=carrocerias.get(id);carroAtivo.g.visible=true;
+    espinhos.visible=presas.visible=coroa.visible=false;
+  }
   const trajeNatural=S.skin==='folhagem'||S.skin==='ardosia';
   if(trajeNatural&&!trajesDoCampus.has(S.skin))trajesDoCampus.set(S.skin,criarTrajeDoCampus(S.skin));
   for(const [id,partes] of trajesDoCampus)for(const parte of partes)parte.visible=id===S.skin;
@@ -2246,6 +2410,7 @@ function tickSkin(t, _dt, invisAtiva = false) {
     roboArticulacoes.forEach((g, i) => { g.rotation.z = Math.sin(t * 6 + i * 1.1) * 0.12; });
     luzCorpo.intensity = 1.0 + 0.55 * pulso;
   }
+  if(carroAtivo)for(const roda of carroAtivo.rodas)roda.rotation.x-=dt*5;
   if (S.skin === 'raquete') rqPernas.forEach((p,i)=>{p.rotation.x=Math.sin(t*7+i*Math.PI)*.09;p.rotation.z=Math.sin(t*5+i)*.04;});
   if (S.skin === 'encadernado') {
     // Oscilacao discreta das pernas/canetas, sem soltar as articulacoes.
@@ -4402,6 +4567,7 @@ class WorldManager {
       case 'neon': an(0xceef51,12); break;
       case 'ardosia': an(0xa5bace,2); break;
       case 'astronauta': e(0xffad57,25,6,'espuma'); break;
+      case 'carro': e(0xffaa48,22,6,'espuma'); break;
       case 'faxineira': e(0xa8eee8,32,5,'espuma'); break;
       case 'padrao': e(0xf3ffff, 20, 8, 'espuma'); an(0xffffff, 4, 0.45); break;
       case 'pixel': e(0x33ff66, 32, 7); an(0x33ff66, 4, 0.45); break;
@@ -4944,7 +5110,7 @@ class TouchControls {
   <button type="button" data-action="picar" class="mt-bite"><span>🩸</span>Picar</button>
   <button type="button" data-action="poder"><span>✦</span>Poder</button>
   <button type="button" data-hold="shift" aria-label="Sprint, segure"><span>»</span>Sprint</button>
-  <button type="button" data-action="pegar" aria-label="Pegar ou devolver carteira ou livro"><span>✋</span>Pegar</button>
+  <button type="button" data-action="pegar" aria-label="Pegar ou interagir"><span>✋</span>Pegar</button>
 </div>`;
     document.body.appendChild(el); this.el = el;
     this.stick = $("mt-stick"); this.thumb = $("mt-thumb"); this.panel = $("mt-panel");
@@ -5254,7 +5420,11 @@ class SchoolActivities {
   }
   fecharPainel(){
     this.leitura++;this.pendente=null;
-    if(this.modal&&!this.modal.hidden){this.modal.hidden=true;this.focoAnterior?.focus?.({preventScroll:true});}
+    if(this.modal&&!this.modal.hidden){
+      this.modal.hidden=true;
+      this.focoAnterior?.focus?.({preventScroll:true});
+      if(this.modal.contains(document.activeElement))document.activeElement.blur();
+    }
   }
   parente(el,tag,txt,classe){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(classe)n.className=classe;el.appendChild(n);return n;}
   botao(el,txt,fn){const b=this.parente(el,'button',txt);b.type='button';b.onclick=fn;return b;}
@@ -5313,7 +5483,9 @@ class SchoolActivities {
         label(rules.cleaning.x,7,'Faxineira',3.4);
         line(-48.45,22,-41.55,22,'#fff3d2',2.1);line(46,-3.65,46,3.65,'#fff3d2',2.1);
         for(const [i,[x,,z]] of rules.switches.entries())mark(x,z,1.5,'#c0802c','Relé '+(i?'B':'A'));
-        note.textContent='Do pátio, entre na cozinha pela lateral da quadra ou siga em frente até a zeladoria da faxineira. Os dois pontos dourados são os relés.';
+        const [gx,,gz]=rules.mechanic;
+        mark(gx,gz,2.1,'#a95630','Besouro Customs');label(gx,gz-3,'Oficina',3.5);
+        note.textContent='A Besouro Customs fica na caixa de sapatos sobre a mesa mais próxima da escada. Os pontos dourados são os relés. A cozinha abre na lateral da quadra e a zeladoria fica ao fundo.';
       }else{
         zone(rules.roof,'#dec7a5');
         for(const x of [-91,-13,43]){el('polygon',{points:(x-8)+',-11 '+(x+8)+',-10 '+(x-1)+',-1',fill:'#bf926f'});el('polygon',{points:(x+8)+',-10 '+(x+15)+',-2 '+(x-1)+',-1',fill:'#8eb3a3'});}

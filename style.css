@@ -15,6 +15,15 @@
 .school-modal button,.school-menu-actions button{min-height:44px;padding:10px 14px;border:1px solid #54667f;border-radius:9px;color:#edf2fa;background:#293a51;font:700 .85rem var(--texto);cursor:pointer;touch-action:manipulation}
 .school-modal .school-close{flex:none;min-width:44px}
 .school-body>button{display:block;width:100%;margin:10px 0}
+.garage-shop{display:grid;gap:10px}
+.garage-shop p{margin:0}
+.garage-preview{height:clamp(130px,32dvh,270px);overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at center,#405357,#172327 85%);border:1px solid #637674}
+.garage-preview canvas{display:block;width:100%;height:100%}
+.garage-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.garage-choices button{padding:7px 4px}
+.garage-choices [aria-pressed="true"]{border-color:#f7d397;background:#475c53;color:#fff2d5}
+.school-modal .garage-install{background:#e5c78b;color:#203136;border-color:#f7dcaa}
+@media(max-width:400px){.garage-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .school-modal button:hover,.school-menu-actions button:hover{background:#374f6c}
 .school-modal button:disabled{opacity:.4;cursor:default}
 .school-modal button:focus-visible,.school-menu-actions button:focus-visible{outline:2px solid #ffda75;outline-offset:3px}

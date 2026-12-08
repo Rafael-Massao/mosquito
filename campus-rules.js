@@ -1,7 +1,11 @@
 // A escada, a planta e a simulação da sala usam as mesmas cotas e o mesmo espaço de voo.
 (function (root) {
   'use strict';
-  const protocol=7;
+  const protocol=8;
+  const CARRO_MODELOS=Object.freeze({opala:'Opala cupê',suv:'SUV',seda:'Sedã',picape:'Picape'});
+  function modeloCarroValido(id){
+    return typeof id==='string'&&Object.prototype.hasOwnProperty.call(CARRO_MODELOS,id);
+  }
   const ground=-21.5, first=-3.5, terrace=14.12;
   const levels=[
     {id:'ground',name:'Térreo',floor:ground},
@@ -163,6 +167,7 @@
     const button=switches[index];
     return !!button&&pos[0]>=button[0]&&distance(pos,button)<3;
   }
+  const mechanic=[-76.25,ground+2.65,-8.34];
   const folder=[-44,0,-82], cleanerHead=[66,ground+5.55,0];
   const sprinkler=[-80,ground+.58,-13],steam=[-34.25,ground+3.9,36],vane=[57,terrace+5.45,-10];
   const secrets=[
@@ -202,8 +207,8 @@
     c.hp=Math.max(0,c.hp-20-Math.min(15,level));if(!c.hp)c.phase='vencida';
     return true;
   }
-  const api={protocol,levels,ground,first,terrace,main,arena,courtyard,kitchen,cleaning,roof,shaft,
+  const api={protocol,CARRO_MODELOS,modeloCarroValido,levels,ground,first,terrace,main,arena,courtyard,kitchen,cleaning,roof,shaft,
     landings,flights,stairwell,gateY,gateDepth,stepOffset,areaAt,levelAt,inSchool,floorAt,sameLevel,constrain,
-    validPosition,atFlightCeiling,distance,switches,atSwitch,folder,cleanerHead,secrets,hidingPlaces,sprinkler,steam,vane,cleaner,clearCleanerPools,stepCleaner,biteCleaner};
+    validPosition,atFlightCeiling,distance,switches,atSwitch,mechanic,folder,cleanerHead,secrets,hidingPlaces,sprinkler,steam,vane,cleaner,clearCleanerPools,stepCleaner,biteCleaner};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.EscolaCampus=api;
 })(globalThis);

@@ -19,6 +19,16 @@ test('estado recebido tem valores finitos, limites e skins válidas',()=>{
  assert.equal(sanitizeState(state({pos:[NaN,0,0]})),null);assert.equal(sanitizeState(state({rot:[0,0,0,0]})),null);assert.equal(sanitizeState(state({pos:[999,0,0]})),null);
  const out=sanitizeState(state({nv:{asas:100},skin:'inventada',mantis:['cabeca','cabeca','fake']}));assert.equal(out.nv.asas,30);assert.equal(out.skin,null);assert.deepEqual(out.mantis,['cabeca']);
 });
+test('a sala conserva a carroceria equipada e aceita um carro sem variante salva',()=>{
+ for(const id of ['opala','suv','seda','picape']){
+   const s=sanitizeState(state({skin:'carro',carroModelo:id}));
+   assert.equal(s.skin,'carro');assert.equal(s.carroModelo,id);
+ }
+ for(const id of [undefined,'toString','van',null]){
+   assert.equal(sanitizeState(state({skin:'carro',carroModelo:id})).carroModelo,'opala');
+ }
+ assert.equal(sanitizeState(state({skin:'tusk',carroModelo:'suv'})).carroModelo,undefined);
+});
 test('chefe compartilhado valida alcance, abertura e recarga; vitória e progresso da porta',()=>{
  const f=fixture(),s=f.service,a=f.peer(),b=f.peer(),outsider=f.peer();s.create(a,'A');s.join(b,a.room.code,'B');s.join(outsider,a.room.code,'Fora');
  for(const p of [a,b])s.message(p,{type:'state',state:state()});s.message(outsider,{type:'state',state:state({pos:[0,2,0]})});s.tick(.05);

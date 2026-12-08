@@ -56,7 +56,7 @@
   sendState(){
    if(!this.active)return;
    const g=this.g,S=g.estado,j=g.jogador;
-   this.send({type:'state',state:{pos:j.pos.toArray(),rot:j.obj.quaternion.toArray(),nv:S.nv,skin:S.skin,mantis:S.mantis,pixelCor:S.pixelCor,auraTusk:S.auraTusk,active:g.jogando&&!g.menuAberto&&!document.hidden,speed:j.vel.length(),health:j.vida/S.vidaMax,door:S.portaSala3Aberta}});
+   this.send({type:'state',state:{pos:j.pos.toArray(),rot:j.obj.quaternion.toArray(),nv:S.nv,skin:S.skin,carroModelo:S.skin==='carro'?S.carroModelo:undefined,mantis:S.mantis,pixelCor:S.pixelCor,auraTusk:S.auraTusk,active:g.jogando&&!g.menuAberto&&!document.hidden,speed:j.vel.length(),health:j.vida/S.vidaMax,door:S.portaSala3Aberta}});
   }
   receive(m){
    if(m.type==='welcome'){
@@ -91,10 +91,10 @@
    const ul=this.el('members');ul.replaceChildren();for(const p of this.members){const li=document.createElement('li');li.textContent=p.name+(p.id===this.id?' (você)':'')+(p.state?.active?' · jogando':' · no menu');ul.appendChild(li);}
   }
   remote(p){
-   const T=this.THREE,s=p.state,key=JSON.stringify([s.skin,s.nv,s.mantis,s.pixelCor,s.auraTusk]);let r=this.remotes.get(p.id);
+   const T=this.THREE,s=p.state,key=JSON.stringify([s.skin,s.carroModelo,s.nv,s.mantis,s.pixelCor,s.auraTusk]);let r=this.remotes.get(p.id);
    if(!r||r.key!==key){
     if(r)this.disposeRemote(r);
-    const state=new this.GameState({nv:s.nv,skins:s.skin?[s.skin]:[],skin:s.skin,mantis:s.mantis,pixelCor:s.pixelCor,auraTusk:s.auraTusk}),model=this.build(state);model.aplicar();model.mosquito.scale.setScalar(model.escala*this.CFG.ESCALA_JOGADOR);
+    const state=new this.GameState({nv:s.nv,skins:s.skin?[s.skin]:[],skin:s.skin,carroModelo:s.carroModelo,mantis:s.mantis,pixelCor:s.pixelCor,auraTusk:s.auraTusk}),model=this.build(state);model.aplicar();model.mosquito.scale.setScalar(model.escala*this.CFG.ESCALA_JOGADOR);
     const label=document.createElement('span');label.className='mp-name';this.names.appendChild(label);this.g.cena.add(model.mosquito);
     r={key,model,label,pos:new T.Vector3(...s.pos),rot:new T.Quaternion(...s.rot),project:new T.Vector3()};model.mosquito.position.copy(r.pos);model.mosquito.quaternion.copy(r.rot);this.remotes.set(p.id,r);
    }
