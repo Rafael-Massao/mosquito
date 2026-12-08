@@ -1220,13 +1220,13 @@ const carrocerias=new Map();
 let carroAtivo=null;
 function montarCarroceria(id){
   const opala=id==='opala',suv=id==='suv',picape=id==='picape',seda=id==='seda';
-  const tinta={opala:0xe9a926,suv:0x477658,seda:0x4058a1,picape:0xb84232}[id];
+  const tinta={opala:0x677e46,suv:0x477658,seda:0x4058a1,picape:0xb84232}[id];
   const preto=0x20242a,cromo=0xc4cbd0,vidro=0x314957,reflexo=0x648895;
   const largura=suv?.323:picape?.31:.29;
-  const frente=opala?-.555:-.50,tras=picape?.80:seda?.72:.68;
+  const frente=opala?-.84:-.50,tras=opala?.80:picape?.80:seda?.72:.68;
   const cintura=suv?.165:picape?.14:seda?.084:.096;
-  const rodasZ=[frente+.245,tras-.215],alturaRoda=suv||picape?-.072:-.089;
-  const raio=suv?.145:picape?.133:.111;
+  const rodasZ=opala?[-.585,.414]:[frente+.245,tras-.215],alturaRoda=suv||picape?-.072:-.089;
+  const raio=opala?.119:suv?.145:picape?.133:.111;
   const g=new THREE.Group();g.name='mosquito-carro-'+id;
   let pontos=[],cores=[];
   const color=new THREE.Color();
@@ -1252,10 +1252,10 @@ function montarCarroceria(id){
     painel([a,l,t],[a,u,t],[a,u,f],[a,l,f],tom);
     painel([b,l,f],[b,u,f],[b,u,t],[b,l,t],tom);
   }
-  function disco(x,y,z,externo,interno,tom,eixo='z'){
-    for(let i=0;i<20;i++){
+  function disco(x,y,z,externo,interno,tom,eixo='z',segmentos=20){
+    for(let i=0;i<segmentos;i++){
       const ponto=(n,r)=>{
-        const a=n*Math.PI/10,c=Math.cos(a)*r,s=Math.sin(a)*r;
+        const a=n*2*Math.PI/segmentos,c=Math.cos(a)*r,s=Math.sin(a)*r;
         return eixo==='x'?[x,y+s,z+c]:[x+c,y+s,z];
       };
       const a=ponto(i,externo),b=ponto(i+1,externo);
@@ -1263,41 +1263,111 @@ function montarCarroceria(id){
       else triangulo(a,b,[x,y,z],tom);
     }
   }
-  const perfil=[[frente,largura*.89,cintura-.038],[frente+.085,largura,cintura],
-    [-.12,largura,cintura+.015],[tras-.12,largura,cintura+.006],[tras,largura*.90,cintura-.016]];
-  const secoes=perfil.map(([z,w,h])=>[[-w*.91,-.098,z],[-w,-.066,z],[-w,h-.025,z],[-w*.91,h,z],
-    [w*.91,h,z],[w,h-.025,z],[w,-.066,z],[w*.91,-.098,z]]);
-  for(let i=0;i<secoes.length-1;i++){
-    const a=secoes[i],b=secoes[i+1];
-    for(let j=0;j<a.length;j++){
-      const k=(j+1)%a.length;painel(a[j],b[j],b[k],a[k],j===7?preto:tinta);
+  // No cupê, o contorno da chapa sobe sobre os pneus e o ombro traseiro
+  // acompanha a curva da janela lateral até a tampa do porta-malas.
+  function chapaOpala(){
+    const perfil=[[frente,.258,.055,-.058],[-.80,.278,.067,-.072],[-.70,.291,.081,-.089],
+      [-.51,.294,.092,-.093],[-.31,.290,.098,-.093],[.04,.281,.089,-.093],
+      [.27,.288,.106,-.093],[.44,.298,.128,-.092],[.58,.294,.115,-.090],
+      [.73,.280,.091,-.068],[tras,.260,.067,-.046]];
+    const cortes=new Set(perfil.map(p=>p[0])),arco=.139;
+    for(const roda of rodasZ)for(let i=0;i<=16;i++)cortes.add(roda+arco*Math.cos(i*Math.PI/16));
+    let anterior;
+    for(const z of [...cortes].sort((a,b)=>a-b)){
+      const k=Math.max(1,perfil.findIndex(p=>p[0]>=z)),a=perfil[k-1],b=perfil[k],t=(z-a[0])/(b[0]-a[0]);
+      const medida=i=>a[i]+t*(b[i]-a[i]);
+      const w=medida(1),h=medida(2),base=medida(3);
+      const dz=Math.min(...rodasZ.map(c=>Math.abs(c-z)));
+      const piso=dz<arco?Math.max(base,alturaRoda+Math.sqrt(arco*arco-dz*dz)):base;
+      const sec=[[-w+.016,piso,z],[-w,piso+.009,z],[-w,h-.021,z],[-w+.024,h,z],
+        [0,h+.009,z],[w-.024,h,z],[w,h-.021,z],[w,piso+.009,z],[w-.016,piso,z]];
+      if(anterior)for(let i=0;i<sec.length;i++){
+        const j=(i+1)%sec.length;painel(anterior[i],sec[i],sec[j],anterior[j],i===8?preto:tinta);
+      }
+      if(z===frente||z===tras)for(let i=1;i<sec.length-1;i++)triangulo(sec[0],sec[i],sec[i+1],tinta);
+      anterior=sec;
+    }
+    for(const z of rodasZ)for(const l of [-1,1]){
+      const x=l*.247;
+      const arcoInterno=i=>[x,alturaRoda+arco*Math.sin(i*Math.PI/16),z+arco*Math.cos(i*Math.PI/16)];
+      for(let i=0;i<16;i++)triangulo([x,alturaRoda,z],arcoInterno(i),arcoInterno(i+1),0x191c1d);
+    }
+    // Z, altura do teto, meia largura no teto, meia largura no peitoril e altura do peitoril.
+    const cabine=[[-.324,.111,.248,.256,.102],[-.223,.207,.232,.259,.101],
+      [-.143,.265,.217,.257,.101],[-.085,.275,.215,.255,.102],[.079,.274,.215,.255,.102],
+      [.165,.264,.218,.255,.104],[.244,.248,.224,.256,.107],[.310,.221,.234,.259,.110],
+      [.394,.192,.243,.260,.119],[.485,.153,.254,.260,.125],[.548,.129,.253,.254,.123]];
+    const vinil=0x242626,janela=0x202e32;
+    const lado=(s,l,f,fora=0)=>[l*(s[3]+f*(s[2]-s[3])+fora),s[4]+f*(s[1]-s[4]),s[0]];
+    for(let i=1;i<cabine.length;i++){
+      const a=cabine[i-1],b=cabine[i];
+      const teto=i<=2?0x526565:i===9?0x334347:vinil;
+      painel(lado(a,-1,1),lado(b,-1,1),lado(b,1,1),lado(a,1,1),teto);
+      for(const l of [-1,1]){
+        painel(lado(a,l,0),lado(b,l,0),lado(b,l,1),lado(a,l,1),vinil);
+        // Vidro lateral em cunha, com coluna traseira larga de vinil.
+        if(i<=7){
+          const hi=s=>s===cabine[7]?.48:.91;
+          painel(lado(a,l,.085,.002),lado(b,l,.085,.002),lado(b,l,hi(b),.002),lado(a,l,hi(a),.002),janela);
+          painel(lado(a,l,hi(a),.003),lado(b,l,hi(b),.003),lado(b,l,hi(b)+.027,.003),lado(a,l,hi(a)+.027,.003),cromo);
+        }
+        painel(lado(a,l,0,.003),lado(b,l,0,.003),lado(b,l,.037,.003),lado(a,l,.037,.003),cromo);
+      }
+    }
+    for(const l of [-1,1]){
+      const coluna=cabine[4],borda=[coluna[0]+.009,...coluna.slice(1)];
+      painel(lado(coluna,l,.08,.004),lado(borda,l,.08,.004),lado(borda,l,.93,.004),lado(coluna,l,.93,.004),cromo);
+      // O recorte da porta longa segue a conicidade da lateral em cada extremidade.
+      for(const [z,w] of [[-.302,.290],[.096,.283]]){
+        const x=l*(w+.002);
+        painel([x,.073,z],[x,.073,z+.004],[x,-.069,z+.008],[x,-.069,z+.004],0x465535);
+      }
+      caixa(l*.276,.104,-.264,.038,.035,.050,cromo);
+      caixa(l*.287,.054,.065,.014,.012,.045,cromo);
+      caixa(l*.287,-.080,-.086,.010,.009,.663,cromo);
     }
   }
-  for(const sec of [secoes[0],secoes[secoes.length-1]]){
-    for(let i=1;i<sec.length-1;i++)triangulo(sec[0],sec[i],sec[i+1],tinta);
-  }
-  const baseY=cintura+.012,tetoY=suv?.435:picape?.378:seda?.296:.288;
-  const cabine=opala?[-.095,.067,.31,.50]:suv?[-.15,-.045,.485,.584]:
-    picape?[-.174,-.037,.136,.21]:[-.20,.006,.286,.492];
-  const [baseF,tetoF,tetoT,baseT]=cabine,w=largura*.91,wt=w*(suv||picape?.88:.80);
-  painel([-w,baseY,baseF],[w,baseY,baseF],[wt,tetoY,tetoF],[-wt,tetoY,tetoF],reflexo);
-  painel([-wt,tetoY,tetoT],[wt,tetoY,tetoT],[w,baseY,baseT],[-w,baseY,baseT],vidro);
-  caixa(0,tetoY+.009,(tetoF+tetoT)/2,wt*2+.015,.018,tetoT-tetoF+.018,suv?0xe0d9b9:opala?preto:tinta);
-  for(const l of [-1,1]){
-    const lateral=(zf,zt,frac)=>[l*(w+(wt-w)*frac),baseY+(tetoY-baseY)*frac,zf+(zt-zf)*frac];
-    painel(lateral(baseF,tetoF,0),lateral(baseT,tetoT,0),lateral(baseT,tetoT,1),lateral(baseF,tetoF,1),vidro);
-    const coluna=(zf,zt,larg,tom)=>{
-      const v=[lateral(zf,zt,0),lateral(zf+larg,zt+larg,0),lateral(zf+larg,zt+larg,1),lateral(zf,zt,1)];
-      for(const vertice of v)vertice[0]+=l*.003;painel(...v,tom);
-    };
-    coluna(baseF,tetoF,.014,tinta);coluna(baseT-.027,tetoT-.027,.027,tinta);
-    if(!picape)coluna((baseF+baseT)/2,(tetoF+tetoT)/2,opala?.009:.020,opala?cromo:preto);
-    if(suv)coluna(.42,.38,.027,tinta);
-    caixa(l*(largura+.002),cintura-.035,(baseT+baseF)/2,.012,.011,baseT-baseF,opala?cromo:preto);
-    const puxadores=suv||seda?[.035,.334]:[picape?.105:.260];
-    for(const z of puxadores)caixa(l*(largura+.009),cintura-.059,z,.015,.018,.044,cromo);
-    caixa(l*(largura+.029),baseY+.024,baseF+.035,.069,.041,.058,suv?preto:tinta);
-    caixa(l*(largura+.006),-.065,.08,.026,.033,tras-frente-.30,suv||picape?preto:cromo);
+  if(opala){
+    chapaOpala();
+  }else{
+    const perfil=[[frente,largura*.89,cintura-.038],[frente+.085,largura,cintura],
+      [-.12,largura,cintura+.015],[tras-.12,largura,cintura+.006],[tras,largura*.90,cintura-.016]];
+    const secoes=perfil.map(([z,w,h])=>[[-w*.91,-.098,z],[-w,-.066,z],[-w,h-.025,z],[-w*.91,h,z],
+      [w*.91,h,z],[w,h-.025,z],[w,-.066,z],[w*.91,-.098,z]]);
+    for(let i=0;i<secoes.length-1;i++){
+      const a=secoes[i],b=secoes[i+1];
+      for(let j=0;j<a.length;j++){
+        const k=(j+1)%a.length;painel(a[j],b[j],b[k],a[k],j===7?preto:tinta);
+      }
+    }
+    for(const sec of [secoes[0],secoes[secoes.length-1]]){
+      for(let i=1;i<sec.length-1;i++)triangulo(sec[0],sec[i],sec[i+1],tinta);
+    }
+    const baseY=cintura+.012,tetoY=suv?.435:picape?.378:seda?.296:.288;
+    const cabine=suv?[-.15,-.045,.485,.584]:
+      picape?[-.174,-.037,.136,.21]:[-.20,.006,.286,.492];
+    const [baseF,tetoF,tetoT,baseT]=cabine,w=largura*.91,wt=w*(suv||picape?.88:.80);
+    painel([-w,baseY,baseF],[w,baseY,baseF],[wt,tetoY,tetoF],[-wt,tetoY,tetoF],reflexo);
+    painel([-wt,tetoY,tetoT],[wt,tetoY,tetoT],[w,baseY,baseT],[-w,baseY,baseT],vidro);
+    caixa(0,tetoY+.009,(tetoF+tetoT)/2,wt*2+.015,.018,tetoT-tetoF+.018,suv?0xe0d9b9:tinta);
+    for(const l of [-1,1]){
+      const lateral=(zf,zt,frac)=>[l*(w+(wt-w)*frac),baseY+(tetoY-baseY)*frac,zf+(zt-zf)*frac];
+      painel(lateral(baseF,tetoF,0),lateral(baseT,tetoT,0),lateral(baseT,tetoT,1),lateral(baseF,tetoF,1),vidro);
+      const coluna=(zf,zt,larg,tom)=>{
+        const v=[lateral(zf,zt,0),lateral(zf+larg,zt+larg,0),lateral(zf+larg,zt+larg,1),lateral(zf,zt,1)];
+        for(const vertice of v)vertice[0]+=l*.003;painel(...v,tom);
+      };
+      coluna(baseF,tetoF,.014,tinta);coluna(baseT-.027,tetoT-.027,.027,tinta);
+      if(!picape)coluna((baseF+baseT)/2,(tetoF+tetoT)/2,.020,preto);
+      if(suv)coluna(.42,.38,.027,tinta);
+      caixa(l*(largura+.002),cintura-.035,(baseT+baseF)/2,.012,.011,baseT-baseF,preto);
+      const puxadores=suv||seda?[.035,.334]:[.105];
+      for(const z of puxadores)caixa(l*(largura+.009),cintura-.059,z,.015,.018,.044,cromo);
+      caixa(l*(largura+.029),baseY+.024,baseF+.035,.069,.041,.058,suv?preto:tinta);
+      caixa(l*(largura+.006),-.065,.08,.026,.033,tras-frente-.30,suv||picape?preto:cromo);
+    }
+    if(suv)for(const l of [-1,1])caixa(l*wt*.80,tetoY+.034,.22,.018,.037,.45,preto);
+    if(suv)for(const z of [.025,.40])caixa(0,tetoY+.049,z,wt*1.69,.017,.018,cromo);
   }
   const paraChoque=opala?cromo:suv||picape?preto:tinta;
   caixa(0,-.062,frente-.013,largura*1.89,.050,.043,paraChoque);
@@ -1311,18 +1381,13 @@ function montarCarroceria(id){
         disco(l*x,.011,frente-.027,.034,0,cromo);disco(l*x,.011,frente-.029,.027,0,0xffefbd);
         disco(l*x,.013,tras+.002,.035,0,cromo);disco(l*x,.013,tras+.005,.027,0,0xc8422b);
       }
-      for(let i=0;i<2;i++){
-        const [z0,,h0]=perfil[i],[z1,,h1]=perfil[i+1],a=l*.067,b=l*.115;
-        painel([a,h0+.002,z0],[b,h0+.002,z0],[b,h1+.002,z1],[a,h1+.002,z1],preto);
-      }
     }else{
       caixa(l*(largura*.65),.022,frente-.026,.103,seda?.023:.062,.018,0xffebc6);
       caixa(l*(largura*.74),.019,tras+.009,seda?.10:.063,seda?.021:.083,.018,0xda4234);
     }
-    if(suv)caixa(l*wt*.80,tetoY+.034,.22,.018,.037,.45,preto);
+
     if(picape)caixa(l*(largura-.023),cintura+.042,.49,.046,.092,.53,tinta);
   }
-  if(suv)for(const z of [.025,.40])caixa(0,tetoY+.049,z,wt*1.69,.017,.018,cromo);
   if(picape){
     caixa(0,cintura+.020,.498,largura*1.78,.020,.495,preto);
     for(let i=-3;i<=3;i++)caixa(i*.057,cintura+.035,.497,.017,.010,.465,0x485255);
@@ -1338,6 +1403,17 @@ function montarCarroceria(id){
   }
   for(const l of [-1,1]){
     const x=l*meiaBanda;
+    if(opala){
+      // Calota estampada de época: anéis concêntricos e centro abaulado.
+      const aro=(r1,r2,offset,tom)=>disco(x+l*offset,0,0,raio*r1,raio*r2,tom,'x');
+      aro(1,.72,0,preto);aro(.72,.66,.001,0xd2d2c5);aro(.66,.56,.002,0x4c5251);
+      aro(.56,.38,.003,0x939b96);aro(.38,.16,.005,0xaab2ac);aro(.16,0,.007,0x697575);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        disco(x+l*.004,raio*.49*Math.sin(a),raio*.49*Math.cos(a),raio*.055,0,0x4b514f,'x',6);
+      }
+      continue;
+    }
     disco(x,0,0,raio,raio*.65,preto,'x');
     disco(x,0,0,raio*.65,raio*.54,cromo,'x');
     disco(x,0,0,raio*.54,0,0x37414a,'x');
